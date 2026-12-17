@@ -90,12 +90,13 @@ if ($setup) {
     }
 
     # Set up the scheduled task to start at system startup.
-    $action = New-ScheduledTaskAction -Execute "C:\scripts\Get-AzureMaintenanceEvents.ps1" -Argument "-run"
+
+    $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument '-NoProfile -ExecutionPolicy Bypass -File $MyInvocation.MyCommand.Path'
     $trigger = New-ScheduledTaskTrigger -AtStartup
-    $principal = New-ScheduledTaskPrincipal -UserId $Credential.UserName -LogonType Password
-    $settings = New-ScheduledTaskSettingsSet
-    $task = New-ScheduledTask -Action $action -Principal $principal -Trigger $trigger -Settings $settings
-    Register-ScheduledTask -Name PollForAzureMaintenanceEvents -InputObject $task
+    $settings = New-ScheduledTaskSettingsSet -RunOnlyIfNetworkAvailable
+    $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+    $task = New-ScheduledTask -Action $action -Trigger $trigger -Settings $settings -Principal $principal
+    Register-ScheduledTask -TaskName PollForAzureMaintenanceEvents -InputObject $task
 
     exit
 }
@@ -146,7 +147,6 @@ if ($run) {
 
                 Write-Verbose ("Maintenance event found: " + $result.events)
 
-                # Log it
                 ForEach-Object ($result.events) {
 
                     # EventID in this structure is the Azure maintenance event ID (a GUID),
